@@ -633,21 +633,28 @@ lemma valueAt_comp_wittMap {μ : L'.Ambient →ₗ[Ainf] BdR} :
 
 /-! ### The letters decompose the module -/
 
+/-- Let `q` be the number of letters of the chart. For `0 < j < q` the values
+`letterTeich t⁻¹ ^ j` over the letters `t` sum to `0` (orthogonality of characters of the cyclic
+group `k.Letter`: the character `t ↦ letterTeich t⁻¹ ^ j` is not trivial). -/
+private lemma sum_letterTeich_inv_pow_eq_zero {j : ℕ}
+    (hj : j ∈ Finset.range (Fintype.card k.Letter)) (hj₀ : j ≠ 0) :
+    ∑ t, k.letterTeich t⁻¹ ^ j = 0 := by
+  refine sum_hom_units_eq_zero (k.letterTeich.comp invMonoidHom ^ j) fun h_triv ↦ ?_
+  have hj_lt : j < Nat.card k.Letter := by simpa using hj
+  obtain ⟨t, ht⟩ : ∃ t : k.Letter, t ^ j ≠ 1 := exists_pow_ne_one_of_isCyclic hj₀ hj_lt
+  -- The zeroth Witt component of `letterTeich t ^ j = 1` gives `t ^ j = 1`.
+  have h_coeff : Units.val (t ^ j : (flatFq k.f)ˣ) = ((1 : (flatFq k.f)ˣ) : flatFq k.f) := by
+    -- Elaborator: `using!`; the Teichmüller coefficient is matched only after unfolding.
+    simpa [letterTeich, algebraMap_toAlgebra, ← map_pow] using!
+      congrArg (fun s : k.S ↦ s.val.coeff 0) (DFunLike.congr_fun h_triv t⁻¹)
+  exact ht (Units.ext h_coeff)
+
 /-- The projectors to the letters sum to the identity of W(C^♭) ⊗ L. -/
 lemma sum_letterProj (x : L.Ambient) : ∑ i : Letter, L.letterProj i x = x := by
   -- Orthogonality of characters of the cyclic group `k.Letter`, of order `q` say: for `0 < n < q`
   -- the character `i ↦ letterTeich i⁻¹ ^ n` is not trivial, so its values sum to zero.
   have h_orth (n : ℕ) (hn : n ∈ Finset.range (Fintype.card k.Letter)) (hn₀ : n ≠ 0) :
-      ∑ i, k.letterTeich i⁻¹ ^ n = 0 := by
-    refine sum_hom_units_eq_zero (k.letterTeich.comp invMonoidHom ^ n) fun h_triv ↦ ?_
-    have hn_lt : n < Nat.card k.Letter := by simpa using hn
-    obtain ⟨i, hi⟩ : ∃ i : k.Letter, i ^ n ≠ 1 := exists_pow_ne_one_of_isCyclic hn₀ hn_lt
-    -- The zeroth Witt component of `letterTeich i ^ n = 1` gives `i ^ n = 1`.
-    have h_coeff : Units.val (i ^ n : (flatFq k.f)ˣ) = ((1 : (flatFq k.f)ˣ) : flatFq k.f) := by
-      -- Elaborator: `using!`; the Teichmüller coefficient is matched only after unfolding.
-      simpa [letterTeich, algebraMap_toAlgebra, ← map_pow] using!
-        congrArg (fun s : k.S ↦ s.val.coeff 0) (DFunLike.congr_fun h_triv i⁻¹)
-    exact hi (Units.ext h_coeff)
+      ∑ i, k.letterTeich i⁻¹ ^ n = 0 := sum_letterTeich_inv_pow_eq_zero hn hn₀
   suffices ∑ i : k.Letter, ∑ n ∈ Finset.range (Fintype.card k.Letter),
       k.letterTeich i⁻¹ ^ n • (L.mulZeta.wittMap ^ n) x =
     Fintype.card k.Letter • x by
